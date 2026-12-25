@@ -12,3 +12,6 @@ Vor bzw. beim Bau zu prüfen (Stand 2026-12-25):
 - Persönlichen Riot-API-Key beantragen (macht der Nutzer).
 - Liste „starke/schwache Shields und Heilung“ pro Champion von Hand prüfen.
 - Schwellen der Item-Regeln (2 bzw. 3 Gegner) sind Startwerte, nach echten Spielen anpassen.
+- **Vom Team zu entscheiden:** vier Abweichungen vom Teamplan (Sammeln mit persönlichem Key, externe Daten, Sprache der Tipps, Tabellen teilen). Details im Konzept unter „Mit dem Team zu klären“. Sammler erst danach bauen.
+- Riot fragen, ob Sammeln fremder Spiele für WPA mit persönlichem Key erlaubt ist (macht der Nutzer).
+- Repo ist öffentlich: ScrubNoobs Texte nicht hineinlegen, bevor er zugestimmt hat. Invade-Einstufung und Item-Hinweise aus seinem Sheet stehen schon im Konzept.

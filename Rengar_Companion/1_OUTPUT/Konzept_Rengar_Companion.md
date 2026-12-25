@@ -1,6 +1,6 @@
-# Konzept – Rengar Companion
+# Konzept – Rengar-Matchup, Champion-Infos und Counterpick
 
-Stand: 2026-12-25 · Status: Planung, noch kein Code
+Stand: 2026-12-25 · Status: Vorschlag fürs Team, noch kein Code
 
 Persönliche Windows-App für dich und höchstens drei Freunde. Sie läuft neben League und hat drei Menüs:
 
@@ -10,7 +10,20 @@ Persönliche Windows-App für dich und höchstens drei Freunde. Sie läuft neben
 | **2. Champion-Infos** mit Builds, WPA, One-Tricks, Matchups | alle | F1, F4 (WPA und One-Tricks sind neu) |
 | **3. Counterpick** nach deinem Champion-Pool | alle | F2 |
 
-Alles läuft lokal auf dem PC. Es gibt keinen Server und keine Website.
+Alles läuft lokal auf dem PC. Es gibt keinen Server und keine Website. „Du“ meint in diesem Dokument immer die Person, die die App benutzt.
+
+## Mit dem Team zu klären
+
+Das Konzept baut auf dem [Techstack- und Architekturplan](https://github.com/herer12/LOL_Companion/blob/Planning/Planning/techstack.md) auf. An vier Stellen weicht es davon ab. Das muss das Team entscheiden, bevor diese Teile gebaut werden:
+
+| # | Thema | Teamplan | Dieses Konzept | Vorschlag |
+|---|---|---|---|---|
+| 1 | **Spiele sammeln** | Persönliche Keys werden nicht zum massenhaften Sammeln benutzt, daraus entstehen keine globalen Winrates. | Menü 2 braucht viele fremde Spiele für WPA und Winrates, Menü 3 für die Matchups. | Zuerst bei Riot anfragen. Riot erlaubt persönliche Keys für „personal research“, nennt zusammengefasste Spielerstatistiken aber als Beispiel für Production-Keys. |
+| 2 | **Externe Daten** | Keine externe Matchup-Quelle im MVP. | Winrates von Lolalytics, Schwierigkeit und Tipps aus ScrubNoobs Sheet. | Nutzungsbedingungen prüfen und ScrubNoob fragen. |
+| 3 | **Sprache** | Alle Inhalte auf Deutsch. | Rengar-Tipps auf Englisch. | Tipps beim Vorbereiten übersetzen, falls das Team dabei bleibt. |
+| 4 | **Tabellen teilen** | Matchdaten werden nicht weitergegeben. | Eine Person rechnet, die anderen bekommen die fertigen Tabellen. | Hängt an Punkt 1. Sonst sammelt jeder mit eigenem Key. |
+
+**Ohne diese Entscheidungen baubar:** Rengar-Matchup mit Handauswahl, die festen Item-Regeln und die Notizen. ScrubNoobs Texte bleiben bis zu seiner Zusage nur lokal und kommen nicht ins Repo.
 
 ## Menü 1: Rengar-Matchup
 
@@ -166,6 +179,8 @@ Die App zeigt immer mehrere Möglichkeiten. Riot erlaubt keine Apps, die Entsche
 
 ## Eigene Daten sammeln
 
+> **Noch nicht freigegeben:** widerspricht dem aktuellen Teamplan, siehe „Mit dem Team zu klären“, Punkt 1.
+
 Der Sammler holt Ranked-Solo/Duo-Spiele über die Riot-API, solange die App läuft. Sie sollte deshalb mit Windows starten und im Hintergrund bleiben. In jedem Spiel stecken zehn Champions, dadurch entstehen automatisch Daten für alle.
 
 Ein persönlicher Key erlaubt 100 Anfragen pro 2 Minuten und Region. Bei zwei Anfragen pro Spiel sind das höchstens rund 1.500 Spiele pro Stunde. Gerechnet für eine Region, 14 Tage pro Patch und einen Champion, der in 5 % der Spiele vorkommt:
@@ -177,7 +192,7 @@ Ein persönlicher Key erlaubt 100 Anfragen pro 2 Minuten und Region. Bei zwei An
 
 - **Neuer Patch:** Die App erkennt ihn und zählt neu. Bis genug Spiele da sind, zeigt sie den alten Patch, klar markiert.
 - **Einzelne Matchups:** Bei 63.000 Spielen kommt ein bestimmtes Lane-Matchup nur rund 160-mal vor (ca. ±8 Punkte). Deshalb werden dafür mehrere Patches zusammengerechnet.
-- **Freunde:** Der Key wird nicht mit der App weitergegeben. Freunde bekommen die fertigen Tabellen als Datei.
+- **Freunde:** Jeder trägt seinen eigenen Key ein, wie im Teamplan. Ob fertige Tabellen geteilt werden, ist offen (Punkt 4).
 
 ## Datenquellen
 
@@ -211,15 +226,14 @@ Die Kurzfassungen (Do, Don't, Invade) werden einmal vorbereitet und mitgeliefert
 
 ## Technik
 
-**Nur Windows, C# mit WPF und SQLite**, wie im `techstack.md` des Teams festgelegt. So lässt sich der Code später ins Teamprojekt übernehmen.
+**Nur Windows, C# mit .NET 10, WPF und SQLite.** Architektur, Projektstruktur und Bibliotheken richten sich nach dem [Teamplan](https://github.com/herer12/LOL_Companion/blob/Planning/Planning/techstack.md). Dieses Konzept ergänzt nur Folgendes:
 
-- **.NET 10 statt .NET 8:** Das Team schreibt „.NET 8 (oder neuer)“. Der Support für .NET 8 endete am 10.11.2026, .NET 10 wird bis 14.11.2028 unterstützt.
-- **Aufteilung:** Sammler, Berechnung und Datenzugriff liegen getrennt von der Oberfläche. Diesen Teil kann Claude auf dem Mac testen. Die Oberfläche läuft nur unter Windows und muss auf deinem PC geprüft werden.
+- **Aufteilung:** Der Sammler gehört in `Infrastructure`, die WPA-Berechnung in `Application` und `Domain`. Beides lässt sich ohne Windows testen, die WPF-Oberfläche nur auf einem Windows-PC.
 - **Siegchance-Modell:** wird lokal auf dem PC mit ML.NET trainiert.
 - **Erkennung:** Der Client bietet lokal eine Schnittstelle (LCU), über die Champions und Spielphase schon im Ladebildschirm abrufbar sein sollten. Der gegnerische Jungler ist der Gegner mit Smite. Die offizielle Live Client Data API ist die zweite Quelle, antwortet aber vermutlich erst, wenn das Spiel geladen ist.
 - **Tempo:** Alle Quellen werden gleichzeitig abgefragt. Zuerst erscheint, was lokal gespeichert ist, der Rest kommt nach. Fällt eine Quelle aus, zeigt die App den letzten Stand mit Datum.
 - **Speicherung:** SQLite-Datenbank im Benutzerordner auf dem PC. Von jedem Spiel bleiben nur die nötigen Werte, nicht die kompletten Rohdaten.
-- **Riot-Key:** trägst du in den Einstellungen ein. Er bleibt auf deinem PC und kommt nie ins Repo.
+- **Riot-Key:** trägst du in den Einstellungen ein. Er liegt im Windows Credential Manager und kommt nie ins Repo.
 
 ## Risiken
 
@@ -229,20 +243,21 @@ Die Kurzfassungen (Do, Don't, Invade) werden einmal vorbereitet und mitgeliefert
 | Laut Riot müssen alle Produkte im Developer Portal registriert werden, auch bei Nutzung der LCU. | Vor der ersten Nutzung mit dem Client registrieren. Das machst du mit deinem Riot-Konto. |
 | Lolalytics hat keine öffentliche Schnittstelle, die App liest die Webseite. Ändert sich der Aufbau, fehlt die Winrate. Die Nutzungsbedingungen sind noch nicht geprüft. | Wenige Abrufe, Zwischenspeicher, Link zur Quelle. Bedingungen vor dem Bau prüfen. u.gg scheidet aus, die Seite blockiert automatische Abrufe. |
 | Zu wenig Spiele für verlässliche WPA-Werte. | Anzahl immer anzeigen, „wenig Daten“ markieren, App im Hintergrund laufen lassen, bei Bedarf weitere Regionen. |
-| Ein persönlicher Key ist nur für dich und eine kleine private Gruppe erlaubt. | App nicht öffentlich anbieten. Für das Teamprojekt braucht es einen Production-Key. |
-| ScrubNoobs Texte gehören ihm. | Nur für dich nutzen. Vor einer Veröffentlichung im Teamprojekt ihn fragen. |
+| Riot könnte das Sammeln mit einem persönlichen Key ablehnen. | Vorher anfragen. Bei Nein entfällt WPA, Menü 2 zeigt dann nur gepflegte Builds wie im Teamplan. |
+| Ein persönlicher Key ist nur für dich und eine kleine private Gruppe erlaubt. | App nicht öffentlich anbieten. Für eine öffentliche Version bräuchte es einen Production-Key. |
+| ScrubNoobs Texte gehören ihm. | Nur privat nutzen. Das Repo ist öffentlich: Seine Texte kommen erst hinein, wenn er zugestimmt hat. |
 
 ## Bauschritte
 
 | # | Schritt | Fertig, wenn … |
 |---|---|---|
 | 1 | Grundgerüst und Rengar-Matchup mit Handauswahl, Kurzfassungen für alle ausgefüllten Einträge | du jeden Gegner auswählen kannst und die Ansicht stimmt. Geht ohne League. |
-| 2 | Sammler im Hintergrund | er einen Tag lang ohne Fehler Spiele speichert und das Limit einhält. |
+| 2 | Sammler im Hintergrund (erst nach Klärung von Punkt 1) | er einen Tag lang ohne Fehler Spiele speichert und das Limit einhält. |
 | 3 | Aktuelle Daten: Sheet, Winrate, Patch Notes | Werte mit Datum und Quelle erscheinen und ein Ausfall die Ansicht nicht stört. |
 | 4 | Items gegen das Gegnerteam, Gegner zuerst von Hand eingetragen | bei Karma, Ekko und Sett Serpent's Fang mit Begründung erscheint und bei einem Team ohne Shields nicht. |
 | 5 | Notizen nach dem Match, zuerst von Hand | eine Notiz beim nächsten gleichen Matchup oben steht. |
-| 6 | Counterpick mit Mastery und Filter | dein Beispiel mit Qiyana und Ekko richtig sortiert wird. |
-| 7 | Champion-Infos mit Winrate und WPA | das Modell an zurückgehaltenen Spielen geprüft ist, die Werte plausibel sind und die besten Rengar-Items auch im Matchup stehen. |
+| 6 | Counterpick mit Mastery und Filter (braucht Daten aus Punkt 1 oder 2) | das Beispiel mit Qiyana und Ekko richtig sortiert wird. |
+| 7 | Champion-Infos mit Winrate und WPA (braucht den Sammler) | das Modell an zurückgehaltenen Spielen geprüft ist, die Werte plausibel sind und die besten Rengar-Items auch im Matchup stehen. |
 | 8 | One-Tricks, zuerst Rengar | Builds von gefundenen One-Tricks mit Spielzahl erscheinen. |
 | 9 | Automatische Erkennung im Ladebildschirm | die Ansicht in drei Spielen hintereinander von selbst erscheint. |
 | 10 | Spieldaten automatisch ins Notizformular | Ergebnis, KDA und CS ohne Tippen stimmen. |
@@ -252,6 +267,6 @@ Der Sammler kommt früh, damit für Schritt 6 und 7 schon Daten da sind. Nach Sc
 ## Festgelegt am 2026-12-25
 
 - **Elo für die Winrate:** dein aktueller Rang. Emerald+ nur als Ergänzung bei wenig Daten.
-- **Technik:** Nur Windows, C#/WPF/SQLite wie im Team. Mac-Kompatibilität ist nicht nötig.
+- **Technik:** Nur Windows, C#/.NET 10/WPF/SQLite wie im Team. Mac-Kompatibilität ist nicht nötig.
 - **Items:** Vorschläge gegen das ganze Gegnerteam, nur passend zum Champion, immer mit Begründung.
 - **Umfang:** Drei Menüs, alles lokal, kein Server.
